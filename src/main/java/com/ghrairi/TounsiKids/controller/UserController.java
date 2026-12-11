@@ -16,7 +16,7 @@ import static com.ghrairi.TounsiKids.utils.Constants.Api_Root;
 
 
 @RestController
-@RequestMapping(value = Api_Root+"/users")
+@RequestMapping(value = Api_Root+"users")
 
 public class UserController {
 
