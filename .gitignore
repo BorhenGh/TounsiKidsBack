@@ -31,3 +31,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Fichiers uploadés (jamais dans Git) ###
+uploads/
+src/main/resources/Images/
