@@ -8,6 +8,7 @@ import com.ghrairi.TounsiKids.token.TokenRepository;
 import com.ghrairi.TounsiKids.token.TokenType;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,6 +27,10 @@ public class AuthenticationService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+
+    // Dossier d'upload : propriété upload.path (variable d'environnement UPLOAD_PATH)
+    @Value("${upload.path:./uploads}")
+    private String uploadPath;
 
     public AuthenticationService(UserRepository repository, TokenRepository tokenRepository, PasswordEncoder passwordEncoder, JwtService jwtService, AuthenticationManager authenticationManager) {
         this.repository = repository;
@@ -62,16 +67,20 @@ public class AuthenticationService {
 
 
     private String saveProfileImage(MultipartFile imageFile) throws IOException {
-        // Chemin où l'image sera sauvegardée
-        String folderPath = "./uploads/";
-        String fileName = imageFile.getOriginalFilename();
-        String filePath = folderPath + fileName;
+        // Dossier où l'image sera sauvegardée (créé s'il n'existe pas)
+        File folder = new File(uploadPath);
+        if (!folder.isDirectory() && !folder.mkdirs()) {
+            throw new IOException("Impossible de créer le dossier d'upload : " + folder.getAbsolutePath());
+        }
+        // Nom du fichier seul, sans chemin envoyé par le client
+        String originalName = imageFile.getOriginalFilename();
+        String fileName = new File(originalName == null ? "image" : originalName).getName();
 
-        // Sauvegarder le fichier
-        File file = new File(filePath);
-        imageFile.transferTo(file);
+        // Sauvegarder le fichier (chemin absolu : sinon Tomcat l'écrit dans son dossier temporaire)
+        File file = new File(folder, fileName);
+        imageFile.transferTo(file.getAbsoluteFile());
 
-        return filePath; // Retourner le chemin de l'image pour le stocker dans la base de données
+        return file.getPath(); // Retourner le chemin de l'image pour le stocker dans la base de données
     }
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
         authenticationManager.authenticate(
